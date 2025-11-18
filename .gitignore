@@ -1,0 +1,23 @@
+# --- Environment Files ---
+# CRITICAL: Keeps your API key secret!
+.env
+.env.*
+
+# --- Python Cache ---
+__pycache__/
+*.pyc
+
+# --- Database Files ---
+# Prevents uploading your database
+*.db
+*.sqlite
+*.sqlite3
+
+# --- Virtual Environments ---
+venv/
+.venv/
+env/
+
+# --- IDE/Editor Configs ---
+.vscode/
+.idea/

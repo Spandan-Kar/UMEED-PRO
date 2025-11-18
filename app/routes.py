@@ -2,7 +2,7 @@ import requests
 import json
 import csv
 import io
-import google.generativeai as genai
+import google.generativeai as genai 
 from flask import Blueprint, request, jsonify, current_app, render_template, Response
 from .extensions import socketio, db
 from .models import ResearchLog, Therapist, Product
@@ -77,7 +77,7 @@ def seed_data():
         db.session.rollback()
 
 
-# --- Routes ---
+# --- Routes (Unchanged) ---
 @main.route('/')
 def index():
     return render_template('index.html')
@@ -90,11 +90,9 @@ def chat():
 def peerforum():
     return render_template('peerforum.html')
 
-# --- NEW: Added route for virtual_lounge.html ---
-@main.route('/virtual-lounge')
+@main.route('/virtual_lounge')
 def virtual_lounge():
     return render_template('virtual_lounge.html')
-# --- END NEW ---
 
 @main.route('/about')
 def about():
@@ -179,21 +177,34 @@ def ask():
             f"{SYSTEM_PROMPT}"
         )
 
-    # Gemini API Call
+    # --- MODIFIED BLOCK: Gemini API Call ---
     try:
+        # 1. Initialize the Gemini model
+        # --- THIS IS THE FIX: Changed model to 'gemini-1.0-pro' ---
         model = genai.GenerativeModel(
-            'gemini-1.5-flash-latest',
+            'gemini-1.0-pro', 
             system_instruction=local_system_prompt 
         )
-        generation_config = genai.types.GenerationConfig(
-            response_mime_type="application/json"
-        )
+
+        # 2. Configure for JSON output
+        # Note: JSON mode may not be supported on this older model.
+        # We will try without it first.
+        
+        # 3. Generate the content
         response = model.generate_content(
             user_message,
-            generation_config=generation_config
+            # generation_config=generation_config # Removing this for compatibility
         )
         
+        # 4. Parse the JSON response
+        # We must now manually clean the response, as it won't be pure JSON.
         response_data_str = response.text
+        
+        # Clean the response to find the JSON block
+        # It often comes back with ```json ... ```
+        if '```json' in response_data_str:
+            response_data_str = response_data_str.split('```json')[1].split('```')[0].strip()
+        
         parsed_data = json.loads(response_data_str)
 
         response_text = parsed_data.get('responseText', 'I am here for you. 😊')
@@ -218,6 +229,7 @@ def ask():
         response_text = "I'm having a little trouble thinking right now. Please try again in a moment. 😥"
         mood = "neutral"
         return jsonify({'response': response_text, 'mood': mood, 'is_crisis': False}), 500
+    # --- END OF MODIFIED BLOCK ---
 
     # Send the response and the mood back to the frontend
     return jsonify({'response': response_text, 'mood': mood, 'is_crisis': False})
